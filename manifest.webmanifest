@@ -1,0 +1,9 @@
+{
+  "name": "Date de merde",
+  "short_name": "Date de merde",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a0610",
+  "theme_color": "#1a0610",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}

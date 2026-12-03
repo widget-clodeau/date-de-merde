@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Shrikhand&family=Rubik:wght@400;500;700;900&display=swap');
+
+:root {
+  --nuit: #1a0610;
+  --bordeaux: #3d0b1c;
+  --bordeaux2: #5a1229;
+  --rose: #ff5c93;
+  --rouge: #ff2a2a;
+  --creme: #fff1e0;
+  --vert: #2fe07f;
+  --or: #ffd24a;
+  --display: 'Shrikhand', 'Cooper Black', Georgia, serif;
+  --body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* nappe vichy de crêperie */
+  --vichy: repeating-linear-gradient(0deg, rgba(255,42,42,.55) 0 14px, transparent 14px 28px),
+           repeating-linear-gradient(90deg, rgba(255,42,42,.55) 0 14px, transparent 14px 28px), var(--creme);
+}
+
+.heart { width: 1em; height: .92em; fill: var(--rose); filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+.heart.broken { fill: rgba(255,241,224,.18); }
+.hearts { display: inline-flex; gap: .18em; }
+
+.avatar { border-radius: 50%; overflow: hidden; background: var(--bordeaux2); display: grid; place-items: center; flex: none; border: 4px solid var(--creme); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar span { font-family: var(--display); color: var(--creme); }
+.avatar.empty { border-style: dashed; border-color: rgba(255,241,224,.35); background: transparent; }
+
+.logo { font-family: var(--display); line-height: .85; color: var(--creme); letter-spacing: .01em; }
+.logo small { display: block; font-size: .42em; color: var(--rose); transform: rotate(-4deg); transform-origin: left; }
+.logo b { font-weight: 400; color: var(--creme); text-shadow: .06em .06em 0 var(--rouge); }
+
+.flagsvg .wave { animation: wave 1.1s ease-in-out infinite alternate; transform-origin: 11px 20px; }
+@keyframes wave { from { transform: skewY(-4deg) scaleX(.96); } to { transform: skewY(4deg) scaleX(1.02); } }

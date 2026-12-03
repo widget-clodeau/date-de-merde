@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Régie — Date de merde</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--nuit); color: var(--creme); font-family: var(--body); font-size: 15px; -webkit-tap-highlight-color: transparent; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; background: var(--bordeaux); border-bottom: 3px solid var(--rose); }
+  header .logo { font-size: 26px; margin-right: auto; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1500px; margin: auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 10px; } }
+  .card { background: var(--bordeaux); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  h2 { margin: 0 0 12px; font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--rose); }
+  h2 small { font-family: var(--body); font-size: 13px; color: rgba(255,241,224,.6); margin-left: 6px; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; background: var(--bordeaux2); color: var(--creme); touch-action: manipulation; }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  button.sm { padding: 6px 10px; font-size: 13px; }
+  .b-red { background: var(--rouge); }
+  .b-green { background: var(--vert); color: var(--nuit); }
+  .b-rose { background: var(--rose); color: var(--nuit); }
+  .b-ghost { background: transparent; border: 1px solid rgba(255,241,224,.25); }
+  input[type=text], input[type=number] { font: inherit; background: var(--nuit); color: var(--creme); border: 1px solid rgba(255,241,224,.2); border-radius: 8px; padding: 9px 10px; width: 100%; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* table */
+  .table { display: flex; gap: 16px; align-items: center; }
+  .table .avatar { width: 96px; height: 96px; border-color: var(--rose); }
+  .table .nm { font-family: var(--display); font-size: 34px; line-height: 1.1; }
+  .table .hearts { font-size: 26px; }
+  .empty-t { opacity: .7; font-size: 18px; }
+  .rfgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 14px; }
+  .rfgrid button { background: var(--rouge); text-align: left; min-height: 58px; line-height: 1.2; position: relative; }
+  .rfgrid button .i { display: block; font-size: 11px; letter-spacing: .1em; opacity: .85; margin-top: 3px; }
+  .rfgrid button.used { background: #8a1a1a; }
+  .win { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+
+  /* joueurs */
+  .pl { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(26,6,16,.5); margin-bottom: 8px; flex-wrap: wrap; }
+  .pl .avatar { width: 52px; height: 52px; border-width: 3px; cursor: pointer; }
+  .pl.table { outline: 2px solid var(--rose); }
+  .pl.out { opacity: .55; }
+  .pl.gagnant { outline: 2px solid var(--vert); }
+  .pl .nm { flex: 1; min-width: 120px; }
+  .pl .nm input { padding: 6px 8px; }
+  .pl .st { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; margin-top: 3px; }
+  .pl .hearts { font-size: 18px; }
+  .add { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+  .photo-pick { width: 52px; height: 52px; border-radius: 50%; border: 2px dashed rgba(255,241,224,.4); display: grid; place-items: center; overflow: hidden; cursor: pointer; font-size: 22px; }
+  .photo-pick img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* red flags */
+  .fl { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 10px; border-radius: 12px; background: rgba(26,6,16,.5); margin-bottom: 8px; }
+  .fl .prev { grid-column: 1 / -1; font-weight: 700; font-size: 16px; }
+  .fl .prev .w { background: var(--rouge); border-radius: 4px; padding: 0 4px; }
+  .fl.revealed .prev .w { background: var(--or); color: var(--nuit); }
+  .fl .ctr { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tog { background: transparent; border: 1px solid rgba(255,241,224,.25); }
+  .tog.on { background: var(--creme); color: var(--nuit); }
+  .tog.on.rev { background: var(--or); }
+  .tog.on.ins { background: var(--rouge); color: var(--creme); }
+  .hint { font-size: 13px; opacity: .65; margin: -4px 0 10px; }
+
+  .links a { color: var(--creme); word-break: break-all; }
+  .links div { margin-bottom: 6px; font-size: 13px; }
+  .preview { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden;
+    background: repeating-conic-gradient(#2a2a2a 0 25%, #3a3a3a 0 50%) 0 0/24px 24px; }
+  .preview iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--rouge); padding: 10px 18px; border-radius: 10px; font-weight: 700; display: none; z-index: 9; }
+  #conn { width: 10px; height: 10px; border-radius: 50%; background: var(--rouge); }
+  #conn.ok { background: var(--vert); }
+  select { font: inherit; font-weight: 700; background: var(--nuit); color: var(--creme); border: 1px solid rgba(255,241,224,.25); border-radius: 8px; padding: 8px 10px; min-height: 40px; }
+  .qs { margin: 0; padding-left: 22px; }
+  .qs li { padding: 5px 0; border-bottom: 1px solid rgba(255,241,224,.08); font-size: 16px; }
+  .qs li:last-child { border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><small>régie</small><b>Date de merde</b></div>
+  <span id="conn" title="Connexion au serveur"></span>
+  <button id="undo" class="b-ghost">Annuler</button>
+  <button id="clear" class="b-ghost">Couper l'alerte</button>
+</header>
+
+<main>
+  <div>
+    <section class="card">
+      <h2>À table</h2>
+      <div id="table"></div>
+      <div class="rfgrid" id="rfgrid"></div>
+      <div class="win" id="win"></div>
+    </section>
+
+    <section class="card">
+      <h2>Questions pièges <small id="scName"></small></h2>
+      <ol id="questions" class="qs"></ol>
+    </section>
+
+    <section class="card">
+      <h2>Joueurs <small>clique sur une photo pour la changer</small></h2>
+      <div id="players"></div>
+      <div class="add">
+        <label class="photo-pick" id="newPhotoLbl">+<input type="file" accept="image/*" id="newPhoto" hidden></label>
+        <input type="text" id="newName" placeholder="Pseudo du joueur" data-keep>
+        <button class="b-rose" id="addBtn">Ajouter</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="b-rose" id="nextBtn">Faire venir le joueur suivant</button>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <h2>Red flags</h2>
+      <div class="row" style="margin-bottom:12px"><label for="scen">Scénario</label><select id="scen"></select></div>
+      <p class="hint">Mets entre [crochets] les mots à flouter. « En bas de l'écran » l'affiche sur OBS (un seul à la fois), « Révéler » le dé-floute pour de bon.</p>
+      <div id="flags"></div>
+      <div class="row"><button class="b-ghost" id="addFlag">+ Ajouter un red flag</button></div>
+      <div style="margin-top:14px">
+        <label class="hint" style="display:block;margin:0 0 4px">Green flag (affiché pendant la demande en mariage)</label>
+        <input type="text" id="green" data-keep>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Aperçu <small id="pvName">overlay</small></h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="sm b-ghost" data-pv="overlay">Overlay OBS</button>
+        <button class="sm b-ghost" data-pv="joueur">Écran joueurs</button>
+      </div>
+      <div class="preview" id="preview"><iframe></iframe></div>
+    </section>
+
+    <section class="card">
+      <h2>Alertes & réglages</h2>
+      <div class="row" style="margin-bottom:12px">
+        <button class="sm" id="replayArr">Rejouer l'arrivée</button>
+        <button class="sm" id="goBtn">Game over</button>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <label>Vies par joueur</label>
+        <input type="number" id="maxLives" min="1" max="10" style="width:80px">
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button class="sm b-red" id="resetGame">Nouvelle partie (garde joueurs et red flags)</button>
+      </div>
+      <div class="links" id="links"></div>
+    </section>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script src="logic.js"></script>
+<script src="common.js"></script>
+<script>
+// pas de salle dans l'adresse : on en crée une (et on la retient sur cet appareil)
+if (!DDM_SALLE) {
+  let saved = null; try { saved = localStorage.getItem('ddm-salle'); } catch {}
+  DDM_SALLE = saved || ('ddm-' + Math.random().toString(36).slice(2, 8));
+  history.replaceState(null, '', location.pathname + '?salle=' + DDM_SALLE);
+}
+try { localStorage.setItem('ddm-salle', DDM_SALLE); } catch {}
+
+let S = null;
+const $ = (id) => document.getElementById(id);
+const P = (id) => S.players.find((p) => p.id === id);
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 2600); }
+async function act(a) {
+  try { await ddmAct(a); } catch (e) { toast(e.message || 'Erreur'); }
+}
+
+// Photo -> carré 512px compressé
+function readPhoto(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 512, c = document.createElement('canvas'); c.width = c.height = size;
+      const s = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(img.src);
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+let newPhoto = null;
+function addPlayer() {
+  const name = $('newName').value.trim();
+  if (!name) return toast('Mets un pseudo');
+  act({ type: 'addPlayer', name, photo: newPhoto });
+  $('newName').value = ''; newPhoto = null;
+  $('newPhotoLbl').innerHTML = '+<input type="file" accept="image/*" id="newPhoto" hidden>';
+  bindNewPhoto();
+}
+function bindNewPhoto() {
+  $('newPhoto').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    newPhoto = await readPhoto(e.target.files[0]);
+    $('newPhotoLbl').innerHTML = `<img src="${newPhoto}"><input type="file" accept="image/*" id="newPhoto" hidden>`;
+    bindNewPhoto();
+  };
+}
+bindNewPhoto();
+$('addBtn').onclick = addPlayer;
+$('newName').onkeydown = (e) => { if (e.key === 'Enter') addPlayer(); };
+
+function nextPlayer() {
+  const ps = S.players;
+  if (!ps.length) return null;
+  const start = ps.findIndex((p) => p.id === S.lastId); // -1 si personne n'est encore passé
+  for (let k = 1; k <= ps.length; k++) {
+    const p = ps[(start + k) % ps.length];
+    if (p.lives > 0 && p.status !== 'gagnant' && p.id !== S.currentId) return p;
+  }
+  return null;
+}
+$('nextBtn').onclick = () => { const p = nextPlayer(); p ? act({ type: 'seat', id: p.id }) : toast('Plus personne de dispo'); };
+
+$('undo').onclick = () => act({ type: 'undo' });
+$('clear').onclick = () => act({ type: 'clearAlert' });
+$('replayArr').onclick = () => S.currentId ? act({ type: 'alert', alert: 'arrivee', playerId: S.currentId }) : toast('Personne à table');
+$('goBtn').onclick = () => act({ type: 'alert', alert: 'gameover' });
+$('resetGame').onclick = () => confirm('Remettre toutes les vies et cacher tous les red flags ?') && act({ type: 'resetGame' });
+$('addFlag').onclick = () => act({ type: 'addFlag' });
+$('scen').onchange = (e) => act({ type: 'scenario', id: e.target.value });
+$('maxLives').onchange = (e) => act({ type: 'maxLives', value: e.target.value });
+$('green').onchange = (e) => act({ type: 'editGreen', text: e.target.value });
+
+document.querySelectorAll('[data-pv]').forEach((b) => (b.onclick = () => {
+  $('preview').querySelector('iframe').src = b.dataset.pv + '.html?salle=' + DDM_SALLE;
+  $('pvName').textContent = b.dataset.pv === 'joueur' ? 'écran joueurs' : 'overlay';
+}));
+function fitPreview() { const pv = $('preview'); pv.querySelector('iframe').style.transform = `scale(${pv.clientWidth / 1920})`; }
+addEventListener('resize', fitPreview);
+
+// Délégation des clics
+document.body.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const d = b.dataset;
+  switch (d.a) {
+    case 'redflag': {
+      const cur = P(S.currentId);
+      if (!cur) return toast('Personne à table');
+      act({ type: 'redflag', flagId: d.id });
+      break;
+    }
+    case 'green': act({ type: 'greenflag' }); break;
+    case 'newgame': act({ type: 'resetGame' }); break;
+    case 'survie': act({ type: 'survie' }); break;
+    case 'leave': act({ type: 'leave' }); break;
+    case 'seat': act({ type: 'seat', id: d.id }); break;
+    case 'lives': act({ type: 'lives', id: d.id, delta: +d.d }); break;
+    case 'mvp': act({ type: 'movePlayer', id: d.id, dir: +d.d }); break;
+    case 'delp': confirm('Supprimer ce joueur ?') && act({ type: 'removePlayer', id: d.id }); break;
+    case 'show': act({ type: 'showFlag', id: d.id, value: d.v === '1' }); break;
+    case 'reveal': act({ type: 'revealFlag', id: d.id, value: d.v === '1' }); break;
+    case 'mvf': act({ type: 'moveFlag', id: d.id, dir: +d.d }); break;
+    case 'delf': confirm('Supprimer ce red flag ?') && act({ type: 'deleteFlag', id: d.id }); break;
+  }
+});
+document.body.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.dataset.pname) act({ type: 'updatePlayer', id: t.dataset.pname, name: t.value });
+  if (t.dataset.ftext) act({ type: 'editFlag', id: t.dataset.ftext, text: t.value });
+  if (t.dataset.pphoto && t.files[0]) act({ type: 'updatePlayer', id: t.dataset.pphoto, photo: await readPhoto(t.files[0]) });
+});
+
+const STATUS = { attente: 'en attente', table: 'à table', out: 'éliminé·e', gagnant: 'gagnant·e' };
+
+function render() {
+  // garder le focus si on est en train de taper
+  const ae = document.activeElement;
+  const keep = ae && ae.tagName === 'INPUT' && ae.type === 'text' ? { key: ae.dataset.pname || ae.dataset.ftext || ae.id, v: ae.value, s: ae.selectionStart } : null;
+
+  const over = S.players.length > 0 && S.players.every((p) => p.lives <= 0);
+  const done = !!S.winnerId || over;
+  const cur = done ? null : P(S.currentId);
+  $('table').innerHTML = done
+    ? `<div class="table">${S.winnerId ? avatar(P(S.winnerId)) : ''}<div><div class="nm">Partie terminée</div><div class="empty-t">${S.winnerId ? esc(P(S.winnerId)?.name || '') + (P(S.winnerId) ? ' a gagné.' : '') : 'Game over, personne n\'a survécu.'}</div><button class="b-rose" data-a="newgame" style="margin-top:10px">Nouvelle partie</button></div></div>`
+    : cur
+    ? `<div class="table">${avatar(cur)}<div><div class="nm">${esc(cur.name)}</div>${heartsHTML(cur.lives, S.maxLives)}</div></div>`
+    : `<div class="empty-t">${S.winnerId ? `${esc(P(S.winnerId)?.name || '')} a gagné.` : 'Table libre. Fais venir un joueur.'}</div>`;
+
+  $('rfgrid').innerHTML = S.flags.map((f) => {
+    const used = cur && cur.flags.includes(f.id);
+    return `<button data-a="redflag" data-id="${f.id}" ${cur ? '' : 'disabled'} class="${f.shown ? 'used' : ''}">${esc(plain(f.text))}<span class="i">${f.shown ? 'déjà sorti' : '&nbsp;'}</span></button>`;
+  }).join('');
+  $('win').innerHTML = `<button class="b-green" data-a="green" ${cur ? '' : 'disabled'}>Green flag : demande en mariage</button>
+    <button class="b-green" data-a="survie" ${cur ? '' : 'disabled'} style="opacity:.85">A survécu au date</button>
+    <button class="b-ghost" data-a="leave" ${cur ? '' : 'disabled'}>Quitte la table sans perdre de vie</button>`;
+
+  $('players').innerHTML = S.players.map((p, i) => `
+    <div class="pl ${p.status}">
+      <label>${avatar(p)}<input type="file" accept="image/*" data-pphoto="${p.id}" hidden></label>
+      <div class="nm"><input type="text" value="${esc(p.name)}" data-pname="${p.id}"><div class="st">${STATUS[p.status]}</div></div>
+      <div class="row">
+        <button class="sm" data-a="lives" data-id="${p.id}" data-d="-1">−</button>
+        ${heartsHTML(p.lives, S.maxLives)}
+        <button class="sm" data-a="lives" data-id="${p.id}" data-d="1">+</button>
+      </div>
+      <div class="row">
+        <button class="sm b-rose" data-a="seat" data-id="${p.id}" ${p.lives > 0 && p.status !== 'table' && !done ? '' : 'disabled'}>À table</button>
+        <button class="sm b-ghost" data-a="mvp" data-id="${p.id}" data-d="-1" ${i ? '' : 'disabled'}>↑</button>
+        <button class="sm b-ghost" data-a="mvp" data-id="${p.id}" data-d="1" ${i < S.players.length - 1 ? '' : 'disabled'}>↓</button>
+        <button class="sm b-ghost" data-a="delp" data-id="${p.id}">✕</button>
+      </div>
+    </div>`).join('') || '<p class="hint">Aucun joueur pour l\'instant.</p>';
+  const np = done ? null : nextPlayer();
+  $('nextBtn').textContent = np ? `Faire venir ${np.name}` : 'Faire venir le joueur suivant';
+  $('nextBtn').disabled = !np || done;
+
+  $('flags').innerHTML = S.flags.map((f, i) => `
+    <div class="fl ${f.revealed ? 'revealed' : ''}">
+      <div class="prev">${flagHTML(f.text)}</div>
+      <input type="text" value="${esc(f.text)}" data-ftext="${f.id}">
+      <div class="row">
+        <button class="sm b-ghost" data-a="mvf" data-id="${f.id}" data-d="-1" ${i ? '' : 'disabled'}>↑</button>
+        <button class="sm b-ghost" data-a="mvf" data-id="${f.id}" data-d="1" ${i < S.flags.length - 1 ? '' : 'disabled'}>↓</button>
+      </div>
+      <div class="ctr">
+        <button class="sm tog ${f.shown ? 'on' : ''}" data-a="show" data-id="${f.id}" data-v="${f.shown ? 0 : 1}">${f.shown ? 'En bas de l\'écran' : 'Caché'}</button>
+        <button class="sm tog rev ${f.revealed ? 'on' : ''}" data-a="reveal" data-id="${f.id}" data-v="${f.revealed ? 0 : 1}">${f.revealed ? 'Révélé' : 'Révéler'}</button>
+        <button class="sm b-ghost" data-a="delf" data-id="${f.id}" style="margin-left:auto">✕</button>
+      </div>
+    </div>`).join('');
+
+  if (document.activeElement !== $('green')) $('green').value = S.green.text;
+  const scs = S.scenarios || [];
+  const active = scs.find((x) => x.id === S.scenarioId);
+  $('scen').innerHTML = scs.map((x) => `<option value="${x.id}" ${x.id === S.scenarioId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  $('scName').textContent = active ? active.name : '';
+  $('questions').innerHTML = active && active.questions ? active.questions.map((q) => `<li>${esc(q)}</li>`).join('') : '';
+  if (document.activeElement !== $('maxLives')) $('maxLives').value = S.maxLives;
+
+  if (keep) {
+    const el = document.querySelector(`[data-pname="${keep.key}"],[data-ftext="${keep.key}"]`) || $(keep.key);
+    if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch {} }
+  }
+}
+
+const es = subscribe((state) => { S = state; render(); });
+es.onopen = () => $('conn').classList.add('ok');
+es.onerror = () => $('conn').classList.remove('ok');
+
+function loadInfo() {
+  const base = location.href.replace(/[^/]*$/, '');
+  const L = (page) => `${base}${page}?salle=${DDM_SALLE}`;
+  $('links').innerHTML = `
+    <div style="margin-bottom:8px">Partie : <b>${esc(DDM_SALLE)}</b></div>
+    <div><b>OBS (PC du Téléthon)</b> : <a href="${L('overlay.html')}" target="_blank">${L('overlay.html')}</a> <button class="sm" data-copy="${L('overlay.html')}">Copier</button></div>
+    <div><b>Tablette joueurs</b> : <a href="${L('joueur.html')}" target="_blank">${L('joueur.html')}</a> <button class="sm" data-copy="${L('joueur.html')}">Copier</button></div>
+    <div><b>Régie</b> : <a href="${L('regie.html')}">${L('regie.html')}</a> <button class="sm" data-copy="${L('regie.html')}">Copier</button></div>
+    <div style="margin-top:10px"><button class="sm b-ghost" id="newSalle">Créer une nouvelle partie vierge</button></div>`;
+  $('preview').querySelector('iframe').src = L('overlay.html');
+}
+document.body.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (b) navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Lien copié'), () => toast('Copie impossible'));
+  if (e.target.id === 'newSalle' && confirm('Créer une nouvelle partie vierge ? Les liens OBS et tablette changeront.')) {
+    try { localStorage.removeItem('ddm-salle'); } catch {}
+    location.href = location.pathname;
+  }
+});
+loadInfo();
+setTimeout(fitPreview, 50);
+</script>
+<script type="module" src="sync.js"></script>
+</body>
+</html>

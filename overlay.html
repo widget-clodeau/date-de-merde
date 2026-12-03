@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date de merde — overlay</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font-family: var(--body); color: var(--creme); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+
+  /* ---------- carte du date en cours ---------- */
+  #current { position: absolute; left: 40px; top: 40px; display: flex; align-items: center; gap: 22px; padding: 18px 34px 18px 18px;
+    background: var(--bordeaux); border-radius: 999px; box-shadow: 0 8px 0 var(--nuit), 0 18px 40px rgba(0,0,0,.4); border: 3px solid var(--rose);
+    transition: transform .5s cubic-bezier(.2,1.4,.4,1), opacity .4s; }
+  #current.off { transform: translateX(-120%); opacity: 0; }
+  #current .avatar { width: 120px; height: 120px; }
+  #current .lbl { font-size: 20px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--rose); }
+  #current .name { font-family: var(--display); font-size: 52px; line-height: 1.05; }
+  #current .hearts { font-size: 36px; margin-top: 4px; }
+  .hit { animation: hit .6s; }
+  @keyframes hit { 20%,60% { transform: translateX(-10px) rotate(-2deg); } 40%,80% { transform: translateX(10px) rotate(2deg); } }
+
+  /* ---------- tableau des joueurs ---------- */
+  #board { position: absolute; right: 40px; top: 40px; display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+  .pl { display: flex; align-items: center; gap: 14px; padding: 8px 20px 8px 8px; background: rgba(26,6,16,.88); border-radius: 999px; border: 2px solid rgba(255,241,224,.15); position: relative; }
+  .pl .avatar { width: 56px; height: 56px; border-width: 3px; }
+  .pl .n { font-weight: 700; font-size: 24px; }
+  .pl .hearts { font-size: 22px; }
+  .pl.table { border-color: var(--rose); background: var(--bordeaux); }
+  .pl.out { opacity: .55; }
+  .pl.out .n { text-decoration: line-through; text-decoration-color: var(--rouge); text-decoration-thickness: 4px; }
+  .pl.gagnant { border-color: var(--vert); }
+  .pl .tag { position: absolute; left: -10px; top: -10px; background: var(--rose); color: var(--nuit); font-size: 13px; font-weight: 900; padding: 3px 9px; border-radius: 99px; letter-spacing: .08em; }
+  .pl.gagnant .tag { background: var(--vert); }
+
+  /* ---------- bandeau red flags ---------- */
+  #flags { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 14px; padding: 0 60px; }
+  .rf { display: flex; align-items: center; gap: 12px; background: var(--creme); color: var(--nuit); border-radius: 14px; padding: 10px 22px 10px 12px;
+    font-weight: 700; font-size: 28px; box-shadow: 0 6px 0 var(--rouge), 0 12px 30px rgba(0,0,0,.35); animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  .rf .flagsvg { width: 34px; height: 38px; }
+  .rf .w, .big .w { display: inline-block; filter: blur(11px); background: rgba(255,42,42,.35); border-radius: 6px; padding: 0 4px; transition: filter 1.4s ease, background 1.4s; }
+  .rf.revealed .w, .big.revealed .w { filter: blur(0); background: var(--or); }
+  @keyframes pop { from { transform: scale(.3) translateY(60px); opacity: 0; } }
+
+  /* ---------- alertes ---------- */
+  #alert { position: absolute; inset: 0; pointer-events: none; }
+  .al { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; animation: alIn .35s ease-out; }
+  .al.leaving { animation: alOut .45s ease-in forwards; }
+  @keyframes alIn { from { opacity: 0; } }
+  @keyframes alOut { to { opacity: 0; transform: scale(1.05); } }
+  .veil { position: absolute; inset: 0; z-index: -1; }
+  .al-red .veil { background: radial-gradient(ellipse at center, rgba(120,0,10,.55), rgba(255,0,20,.85)); animation: flash .9s ease-out; }
+  @keyframes flash { 0% { background: #fff; } }
+  .stamp { display: flex; align-items: center; gap: 24px; font-family: var(--display); font-size: 190px; line-height: 1; color: var(--creme);
+    text-shadow: 10px 10px 0 var(--nuit); animation: stamp .55s cubic-bezier(.2,1.6,.4,1) both; transform: rotate(-6deg); }
+  .stamp .flagsvg { width: 170px; height: 190px; }
+  @keyframes stamp { from { transform: scale(3.5) rotate(-20deg); opacity: 0; } }
+  .big { font-size: 64px; font-weight: 900; background: var(--creme); color: var(--nuit); padding: 18px 44px; border-radius: 20px; box-shadow: 0 10px 0 var(--nuit); max-width: 1500px; text-align: center; animation: rise .5s .35s both; }
+  .who { display: flex; align-items: center; gap: 22px; font-size: 48px; font-weight: 900; animation: rise .5s .6s both; }
+  .who .avatar { width: 110px; height: 110px; }
+  .minus { background: var(--nuit); color: var(--rose); padding: 6px 22px; border-radius: 999px; font-size: 40px; }
+  @keyframes rise { from { transform: translateY(50px); opacity: 0; } }
+
+  .al-out .veil { background: rgba(26,6,16,.82); }
+  .elim { position: relative; }
+  .elim .avatar { width: 360px; height: 360px; border-width: 10px; filter: grayscale(1); }
+  .elim .x { position: absolute; inset: -30px; display: grid; place-items: center; font-family: var(--display); font-size: 120px; color: var(--rouge);
+    text-shadow: 6px 6px 0 var(--nuit); transform: rotate(-14deg); animation: stamp .5s .3s cubic-bezier(.2,1.6,.4,1) both; }
+  .title { font-family: var(--display); font-size: 110px; line-height: 1; text-align: center; text-shadow: 8px 8px 0 var(--nuit); animation: rise .5s both; }
+  .sub { font-size: 44px; font-weight: 700; text-align: center; animation: rise .5s .25s both; max-width: 1500px; }
+
+  .al-arr .veil { background: linear-gradient(180deg, transparent 18%, rgba(26,6,16,.85) 40%, rgba(26,6,16,.85) 60%, transparent 82%); }
+  .arr-card { display: flex; align-items: center; gap: 50px; animation: slide .7s cubic-bezier(.2,1.3,.4,1) both; }
+  .arr-card .avatar { width: 260px; height: 260px; border-width: 8px; border-color: var(--rose); }
+  .arr-card .k { font-size: 34px; font-weight: 900; letter-spacing: .2em; color: var(--rose); }
+  .arr-card .t { font-family: var(--display); font-size: 120px; line-height: 1; }
+  @keyframes slide { from { transform: translateX(-140%); } }
+
+  .al-green .veil { background: radial-gradient(ellipse at center, rgba(10,80,40,.75), rgba(26,6,16,.9)); }
+  .al-green .stamp { color: var(--vert); }
+  .ring { width: 220px; animation: spin 2s ease-in-out infinite alternate; }
+  @keyframes spin { from { transform: rotate(-12deg) scale(.95); } to { transform: rotate(12deg) scale(1.05); } }
+  .ask { font-family: var(--display); font-size: 120px; color: var(--rose); text-shadow: 8px 8px 0 var(--nuit); animation: rise .6s 2.4s both; text-align: center; line-height: 1; }
+  .confetti { position: absolute; top: -60px; font-size: 40px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(1250px) rotate(540deg); } }
+
+  .al-reveal .veil { background: rgba(26,6,16,.78); }
+  .al-reveal .k { font-size: 40px; font-weight: 900; letter-spacing: .25em; color: var(--or); animation: rise .4s both; }
+
+  .al-over .veil { background: rgba(0,0,0,.88); }
+
+  /* ---------- mode écran joueurs ---------- */
+  body.joueur { background: var(--nuit); }
+  body.joueur #stage { background: radial-gradient(ellipse at 50% 30%, var(--bordeaux2), var(--bordeaux) 50%, var(--nuit)); }
+  body.joueur #stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: var(--vichy); opacity: .9; z-index: 0; }
+  body.joueur .joueur-logo { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 96px; }
+  body.joueur .joueur-logo small { transform: rotate(-4deg); transform-origin: center; margin-bottom: 10px; }
+  body.joueur #current { left: 50%; top: 215px; transform: translateX(-50%); flex-direction: column; text-align: center; border-radius: 40px; padding: 40px 80px; gap: 18px; }
+  body.joueur #current.off { transform: translateX(-50%) scale(.9); opacity: 0; }
+  body.joueur #current .avatar { width: 300px; height: 300px; border-width: 8px; }
+  body.joueur #current .name { font-size: 84px; }
+  body.joueur #current .hearts { font-size: 64px; }
+  body.joueur #waiting { position: absolute; left: 0; right: 0; top: 420px; text-align: center; font-family: var(--display); font-size: 90px; opacity: .9; }
+  body.joueur #board { left: 40px; right: auto; top: auto; bottom: 150px; flex-direction: row; flex-wrap: wrap; }
+  body.joueur #board { left: 0; right: 0; justify-content: center; align-items: center; }
+  body.joueur #flags { display: none; } /* aucun indice pour les joueurs */
+  body.joueur.alerting #current, body.joueur.alerting #board, body.joueur.alerting #waiting, body.joueur.alerting .joueur-logo { visibility: hidden; }
+  .joueur-logo, #waiting { display: none; }
+  body.joueur .joueur-logo, body.joueur #waiting.on { display: block; }
+
+  /* ---------- OBS : alertes dans une carte à gauche, le centre reste libre ---------- */
+  #edge { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  body.overlay.alerting #edge { opacity: 1; }
+  body.al-red-on #edge { box-shadow: inset 0 0 140px 20px rgba(255,30,40,.75); }
+  body.al-green-on #edge { box-shadow: inset 0 0 140px 20px rgba(47,224,127,.6); }
+  body.al-dark-on #edge { box-shadow: inset 0 0 140px 20px rgba(255,92,147,.45); }
+  body.overlay .al { inset: auto; left: 40px; top: 250px; width: 560px; padding: 30px 32px; gap: 16px; align-items: flex-start; text-align: left;
+    border-radius: 28px; overflow: hidden; box-shadow: 0 10px 0 var(--nuit), 0 24px 50px rgba(0,0,0,.45); animation: sideIn .5s cubic-bezier(.2,1.3,.4,1); }
+  body.overlay .al.leaving { animation: sideOut .45s ease-in forwards; }
+  @keyframes sideIn { from { transform: translateX(-120%); } }
+  @keyframes sideOut { to { transform: translateX(-120%); } }
+  body.overlay .veil { background: var(--bordeaux) !important; animation: none !important; }
+  body.overlay .al-red .veil { background: linear-gradient(160deg, #ff2a2a, #9a0010) !important; }
+  body.overlay .al-green .veil { background: linear-gradient(160deg, #1f9d5a, #0c3b24) !important; }
+  body.overlay .stamp { font-size: 76px; gap: 12px; text-shadow: 5px 5px 0 var(--nuit); transform: rotate(-3deg); }
+  body.overlay .stamp .flagsvg { width: 64px; height: 72px; }
+  body.overlay .big { font-size: 30px; padding: 12px 20px; border-radius: 14px; box-shadow: 0 6px 0 var(--nuit); text-align: left; }
+  body.overlay .who { font-size: 28px; gap: 12px; }
+  body.overlay .who .avatar { width: 64px; height: 64px; border-width: 4px; }
+  body.overlay .minus { font-size: 24px; padding: 4px 14px; }
+  body.overlay .elim .avatar { width: 150px; height: 150px; border-width: 6px; }
+  body.overlay .elim .x { font-size: 54px; inset: -10px -60px; }
+  body.overlay .title { font-size: 60px; text-align: left; text-shadow: 5px 5px 0 var(--nuit); }
+  body.overlay .sub { font-size: 26px; text-align: left; }
+  body.overlay .ask { font-size: 56px; text-align: left; text-shadow: 5px 5px 0 var(--nuit); }
+  #current.swap { animation: swap .7s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes swap { from { transform: translateX(-130%); } }
+  body.joueur #current.swap { animation: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="logo joueur-logo"><small>pire</small><b>Date de merde</b></div>
+  <div id="waiting">Table libre…</div>
+  <section id="current" class="off"></section>
+  <section id="board"></section>
+  <section id="flags"></section>
+  <div id="edge"></div>
+  <div id="alert"></div>
+</div>
+<script src="firebase-config.js"></script>
+<script src="logic.js"></script>
+<script src="common.js"></script>
+<script>
+const MODE = location.pathname.includes('joueur') ? 'joueur' : 'overlay';
+document.body.classList.add(MODE);
+document.title = MODE === 'joueur' ? 'Date de merde — écran joueurs' : 'Date de merde — overlay';
+
+const stage = document.getElementById('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+let S = null, prevLives = {}, lastAlertId = null, first = true, prevCur = null;
+const P = (id) => S.players.find((p) => p.id === id);
+const F = (id) => S.flags.find((f) => f.id === id);
+
+function render() {
+  // date en cours
+  const cur = P(S.currentId);
+  const el = document.getElementById('current');
+  if (cur) {
+    el.innerHTML = `${avatar(cur)}<div><div class="lbl">En date avec ClodEau</div><div class="name">${esc(cur.name)}</div>${heartsHTML(cur.lives, S.maxLives)}</div>`;
+    el.classList.remove('off');
+    if (prevCur !== cur.id && !first) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+  } else el.classList.add('off');
+  prevCur = cur ? cur.id : null;
+  document.getElementById('waiting').classList.toggle('on', !cur && !S.winnerId);
+
+  // joueurs
+  const board = document.getElementById('board');
+  board.innerHTML = S.players.map((p) => {
+    const tag = p.status === 'table' ? '<span class="tag">À TABLE</span>' : p.status === 'gagnant' ? '<span class="tag">MARIÉ·E</span>' : '';
+    const hit = prevLives[p.id] !== undefined && p.lives < prevLives[p.id] ? ' hit' : '';
+    return `<div class="pl ${p.status}${hit}">${tag}${avatar(p)}<span class="n">${esc(p.name)}</span>${heartsHTML(p.lives, S.maxLives)}</div>`;
+  }).join('');
+  S.players.forEach((p) => (prevLives[p.id] = p.lives));
+
+  // bandeau red flags (gardé par id pour animer le dé-floutage)
+  const wrap = document.getElementById('flags');
+  const shown = S.flags.filter((f) => f.shown);
+  const ids = new Set(shown.map((f) => f.id));
+  [...wrap.children].forEach((c) => { if (!ids.has(c.dataset.id)) c.remove(); });
+  shown.forEach((f, i) => {
+    let c = wrap.querySelector(`[data-id="${f.id}"]`);
+    if (!c) { c = document.createElement('div'); c.className = 'rf'; c.dataset.id = f.id; }
+    if (c.dataset.text !== f.text) { c.innerHTML = FLAG_SVG() + `<span>${flagHTML(f.text)}</span>`; c.dataset.text = f.text; }
+    c.classList.toggle('revealed', !!f.revealed);
+    if (wrap.children[i] !== c) wrap.insertBefore(c, wrap.children[i] || null);
+  });
+}
+
+// ---------- file d'alertes ----------
+const queue = []; let timer = null;
+const layer = document.getElementById('alert');
+
+function build(a) {
+  const p = a.playerId ? P(a.playerId) : null;
+  const name = p ? esc(p.name) : '';
+  switch (a.type) {
+    // sur OBS la carte en haut à gauche suffit : l'arrivée ne s'affiche que chez les joueurs
+    case 'arrivee': return MODE === 'joueur' ? arrival(p, 'NOUVEAU DATE') : null;
+    case 'redflag': {
+      // le texte du red flag n'est pas répété : il est déjà en bas de l'écran (et caché aux joueurs)
+      const steps = [{ cls: 'al-red', ms: 6000, html: `<div class="veil"></div>
+        <div class="stamp">${FLAG_SVG('var(--rouge)')}RED FLAG</div>
+        ${p ? `<div class="who">${avatar(p)}${name}<span class="minus">-1 vie</span></div>` : ''}` }];
+      if (a.eliminated && p) steps.push({ cls: 'al-out', ms: 4500, html: `<div class="veil"></div><div class="elim">${avatar(p)}<div class="x">ÉLIMINÉ·E</div></div><div class="title">${name}</div><div class="sub">n'a plus aucune vie. Au revoir.</div>` });
+      if (a.gameOver) steps.push(gameOver());
+      else if (MODE === 'joueur' && a.nextId && P(a.nextId)) steps.push(arrival(P(a.nextId), 'AU SUIVANT'));
+      return steps;
+    }
+    case 'reveal': return null; // la révélation se voit directement en bas de l'écran
+    case 'greenflag': return p && { cls: 'al-green', ms: 10000, html: `<div class="veil"></div>
+        <div class="stamp">${FLAG_SVG('var(--vert)')}GREEN FLAG</div>
+        <div class="big revealed">${flagHTML(S.green.text)}</div>
+        <div class="who">${avatar(p)}${name}</div>
+        <div class="ask">Veux-tu m'épouser ?</div>`, after: confetti };
+    case 'survie': return p && { cls: 'al-green', ms: 7000, html: `<div class="veil"></div><div class="title">${name}</div><div class="sub">a survécu au date de merde. Fin de la partie.</div><div class="who">${avatar(p)}</div>`, after: confetti };
+    case 'gameover': return gameOver();
+    default: return null;
+  }
+}
+function arrival(p, label) {
+  return p && { cls: 'al-arr', ms: 4200, html: `<div class="veil"></div><div class="arr-card">${avatar(p)}<div><div class="k">${label}</div><div class="t">${esc(p.name)}</div>${heartsHTML(p.lives, S.maxLives)}</div></div>` };
+}
+function gameOver() {
+  return { cls: 'al-over', ms: 6500, html: `<div class="veil"></div><div class="title">GAME OVER</div><div class="sub">Personne n'a survécu. ClodEau reste célibataire.</div>` };
+}
+function confetti() {
+  const box = MODE === 'overlay' ? document.getElementById('edge') : layer;
+  for (let i = 0; i < 46; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.innerHTML = i % 3 ? HEART : '<svg viewBox="0 0 40 40" width="1em"><circle cx="20" cy="24" r="12" fill="none" stroke="var(--or)" stroke-width="5"/><path d="M14 10h12l-6 8z" fill="#bfefff"/></svg>';
+    // sur OBS, seulement sur les côtés
+    d.style.left = (MODE === 'overlay' ? (Math.random() < .5 ? Math.random() * 420 : 1500 + Math.random() * 400) : Math.random() * 1920) + 'px';
+    d.style.fontSize = 24 + Math.random() * 40 + 'px';
+    d.style.animationDuration = 3 + Math.random() * 4 + 's';
+    d.style.animationDelay = Math.random() * 3 + 's';
+    if (i % 3 === 1) d.querySelector('svg').style.fill = 'var(--vert)';
+    box.appendChild(d);
+  }
+}
+
+function edge(c) { document.body.classList.remove('al-red-on', 'al-green-on', 'al-dark-on'); if (c) document.body.classList.add(c); }
+function stop() {
+  clearTimeout(timer); layer.innerHTML = '';
+  document.querySelectorAll('#edge .confetti').forEach((c) => c.remove());
+  document.body.classList.remove('alerting'); edge();
+}
+function enqueue(a) {
+  // une nouvelle alerte coupe celle en cours (réactif en live)
+  queue.length = 0; stop();
+  if (a.type === 'clear') return;
+  const steps = build(a);
+  if (!steps) return;
+  queue.push(...[].concat(steps).filter(Boolean));
+  next();
+}
+function next() {
+  const st = queue.shift();
+  if (!st) { document.body.classList.remove('alerting'); edge(); return; }
+  document.body.classList.add('alerting');
+  edge(st.cls === 'al-red' || st.cls === 'al-out' || st.cls === 'al-over' ? 'al-red-on' : st.cls === 'al-green' ? 'al-green-on' : 'al-dark-on');
+  const n = document.createElement('div');
+  n.className = 'al ' + st.cls;
+  n.innerHTML = st.html;
+  layer.innerHTML = ''; layer.appendChild(n);
+  st.after && st.after(n);
+  timer = setTimeout(() => { n.classList.add('leaving'); timer = setTimeout(() => { n.remove(); next(); }, 450); }, st.ms);
+}
+
+subscribe((state) => {
+  S = state;
+  render();
+  const a = S.alert;
+  if (a && a.id !== lastAlertId) {
+    lastAlertId = a.id;
+    // à la (re)connexion, on ne rejoue pas une vieille alerte
+    if (!first) enqueue(a);
+  }
+  first = false;
+});
+</script>
+<script>
+if (!DDM_SALLE) document.getElementById('stage').insertAdjacentHTML('beforeend', '<div style="position:absolute;inset:0;display:grid;place-items:center;font:700 48px var(--body);color:#fff;background:rgba(0,0,0,.7);text-align:center;padding:80px">Lien incomplet : copie le lien depuis la régie.</div>');
+</script>
+<script type="module" src="sync.js"></script>
+</body>
+</html>
