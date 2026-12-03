@@ -119,7 +119,7 @@
     <section class="card">
       <h2>Red flags</h2>
       <div class="row" style="margin-bottom:12px"><label for="scen">Scénario</label><select id="scen"></select></div>
-      <p class="hint">Mets entre [crochets] les mots à flouter. « En bas de l'écran » l'affiche sur OBS (un seul à la fois), « Révéler » le dé-floute pour de bon.</p>
+      <p class="hint">Les mots entre [crochets] sont surlignés. « En bas de l'écran » affiche le red flag sur OBS (un seul à la fois).</p>
       <div id="flags"></div>
       <div class="row"><button class="b-ghost" id="addFlag">+ Ajouter un red flag</button></div>
       <div style="margin-top:14px">
@@ -321,7 +321,7 @@ function render() {
   $('nextBtn').disabled = !np || done;
 
   $('flags').innerHTML = S.flags.map((f, i) => `
-    <div class="fl ${f.revealed ? 'revealed' : ''}">
+    <div class="fl revealed">
       <div class="prev">${flagHTML(f.text)}</div>
       <input type="text" value="${esc(f.text)}" data-ftext="${f.id}">
       <div class="row">
@@ -330,7 +330,6 @@ function render() {
       </div>
       <div class="ctr">
         <button class="sm tog ${f.shown ? 'on' : ''}" data-a="show" data-id="${f.id}" data-v="${f.shown ? 0 : 1}">${f.shown ? 'En bas de l\'écran' : 'Caché'}</button>
-        <button class="sm tog rev ${f.revealed ? 'on' : ''}" data-a="reveal" data-id="${f.id}" data-v="${f.revealed ? 0 : 1}">${f.revealed ? 'Révélé' : 'Révéler'}</button>
         <button class="sm b-ghost" data-a="delf" data-id="${f.id}" style="margin-left:auto">✕</button>
       </div>
     </div>`).join('');

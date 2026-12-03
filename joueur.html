@@ -216,7 +216,7 @@ function render() {
     let c = wrap.querySelector(`[data-id="${f.id}"]`);
     if (!c) { c = document.createElement('div'); c.className = 'rf'; c.dataset.id = f.id; }
     if (c.dataset.text !== f.text) { c.innerHTML = FLAG_SVG() + `<span>${flagHTML(f.text)}</span>`; c.dataset.text = f.text; }
-    c.classList.toggle('revealed', !!f.revealed);
+    c.classList.add('revealed'); // tous les red flags sont affichés en clair
     if (wrap.children[i] !== c) wrap.insertBefore(c, wrap.children[i] || null);
   });
 }
