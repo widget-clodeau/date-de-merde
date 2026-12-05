@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Date de merde — overlay</title>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=1796468956">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font-family: var(--body); color: var(--creme); }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
@@ -152,9 +152,9 @@
   <div id="edge"></div>
   <div id="alert"></div>
 </div>
-<script src="firebase-config.js"></script>
-<script src="logic.js"></script>
-<script src="common.js"></script>
+<script src="firebase-config.js?v=1796468956"></script>
+<script src="logic.js?v=1796468956"></script>
+<script src="common.js?v=1796468956"></script>
 <script>
 const MODE = location.pathname.includes('joueur') ? 'joueur' : 'overlay';
 document.body.classList.add(MODE);
@@ -310,6 +310,6 @@ subscribe((state) => {
 <script>
 if (!DDM_SALLE) document.getElementById('stage').insertAdjacentHTML('beforeend', '<div style="position:absolute;inset:0;display:grid;place-items:center;font:700 48px var(--body);color:#fff;background:rgba(0,0,0,.7);text-align:center;padding:80px">Lien incomplet : copie le lien depuis la régie.</div>');
 </script>
-<script type="module" src="sync.js"></script>
+<script type="module" src="sync.js?v=1796468956"></script>
 </body>
 </html>

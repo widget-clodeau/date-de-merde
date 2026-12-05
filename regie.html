@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Régie — Date de merde</title>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=1796468956">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--nuit); color: var(--creme); font-family: var(--body); font-size: 15px; -webkit-tap-highlight-color: transparent; }
@@ -160,9 +160,9 @@
 </main>
 <div id="toast"></div>
 
-<script src="firebase-config.js"></script>
-<script src="logic.js"></script>
-<script src="common.js"></script>
+<script src="firebase-config.js?v=1796468956"></script>
+<script src="logic.js?v=1796468956"></script>
+<script src="common.js?v=1796468956"></script>
 <script>
 // pas de salle dans l'adresse : on en crée une (et on la retient sur cet appareil)
 if (!DDM_SALLE) {
@@ -381,6 +381,6 @@ document.body.addEventListener('click', (e) => {
 loadInfo();
 setTimeout(fitPreview, 50);
 </script>
-<script type="module" src="sync.js"></script>
+<script type="module" src="sync.js?v=1796468956"></script>
 </body>
 </html>
