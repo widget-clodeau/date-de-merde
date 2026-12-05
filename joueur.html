@@ -244,7 +244,7 @@ function build(a) {
     case 'reveal': return null; // la révélation se voit directement en bas de l'écran
     case 'greenflag': return p && { cls: 'al-green', ms: 10000, html: `<div class="veil"></div>
         <div class="stamp">${FLAG_SVG('var(--vert)')}GREEN FLAG</div>
-        <div class="big revealed">${flagHTML(S.green.text)}</div>
+        ${S.green.text ? `<div class="big revealed">${flagHTML(S.green.text)}</div>` : ''}
         <div class="who">${avatar(p)}${name}</div>
         <div class="ask">Veux-tu m'épouser ?</div>`, after: confetti };
     case 'survie': return p && { cls: 'al-green', ms: 7000, html: `<div class="veil"></div><div class="title">${name}</div><div class="sub">a survécu au date de merde. Fin de la partie.</div><div class="who">${avatar(p)}</div>`, after: confetti };

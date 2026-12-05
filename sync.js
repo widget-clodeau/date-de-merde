@@ -16,7 +16,7 @@ function subscribe(onState, h) {
   let state = null, photos = {};
   const emit = () => {
     if (!state) return;
-    const s = JSON.parse(state);
+    const s = migrate(JSON.parse(state));
     s.players.forEach((p) => (p.photo = p.photo ? photos[p.id] || null : null));
     onState(s);
   };
@@ -50,7 +50,7 @@ async function act(a) {
     error = null;
     const base = cur ?? lastState; // si le cache local est vide, on part du dernier état reçu
     const s = base ? JSON.parse(base) : freshState();
-    if (!s.scenarios) migrate(s);
+    migrate(s);
     before = base;
     try {
       const next = reduce(s, a);

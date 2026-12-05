@@ -63,6 +63,13 @@ const SCENARIOS = [
       'À la fin : on fait comment pour l\'addition ?',
     ],
   },
+  {
+    id: 's3',
+    name: 'Scénario 3',
+    flags: [],
+    green: '',
+    questions: [],
+  },
 ];
 
 const makeFlags = (list) => list.map((text) => ({ id: uid(), text, shown: false, revealed: false }));
@@ -94,6 +101,8 @@ function migrate(s) {
     s.scenarios[0].green = s.green;
     s.scenarioId = 's1';
   }
+  // ajoute les scénarios qui n'existaient pas encore dans une partie déjà commencée
+  for (const d of freshScenarios()) if (!s.scenarios.find((x) => x.id === d.id)) s.scenarios.push(d);
   return s;
 }
 
@@ -215,6 +224,11 @@ function reduce(s, a) {
       break;
     }
     case 'editGreen': s.green.text = a.text; break;
+    case 'editQuestions': {
+      const sc = need(s.scenarios.find((x) => x.id === s.scenarioId), 'Scénario introuvable');
+      sc.questions = String(a.text || '').split('\n').map((q) => q.trim()).filter(Boolean);
+      break;
+    }
 
     // ---------- alertes / réglages ----------
     case 'alert': alert(a.alert, { playerId: a.playerId || null }); break;

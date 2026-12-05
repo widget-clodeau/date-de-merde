@@ -99,6 +99,10 @@
     <section class="card">
       <h2>Questions pièges <small id="scName"></small></h2>
       <ol id="questions" class="qs"></ol>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Modifier les questions</summary>
+        <label for="qEdit" class="hint" style="display:block;margin:8px 0 6px">Une question par ligne.</label>
+        <textarea id="qEdit" rows="8" style="width:100%;font:inherit;font-size:16px;background:var(--nuit);color:var(--creme);border:1px solid rgba(255,241,224,.2);border-radius:8px;padding:10px"></textarea>
+      </details>
     </section>
 
     <section class="card">
@@ -233,6 +237,7 @@ $('goBtn').onclick = () => act({ type: 'alert', alert: 'gameover' });
 $('resetGame').onclick = () => confirm('Remettre toutes les vies et cacher tous les red flags ?') && act({ type: 'resetGame' });
 $('addFlag').onclick = () => act({ type: 'addFlag' });
 $('scen').onchange = (e) => act({ type: 'scenario', id: e.target.value });
+$('qEdit').onchange = (e) => act({ type: 'editQuestions', text: e.target.value });
 $('maxLives').onchange = (e) => act({ type: 'maxLives', value: e.target.value });
 $('green').onchange = (e) => act({ type: 'editGreen', text: e.target.value });
 
@@ -292,7 +297,8 @@ function render() {
     ? `<div class="table">${avatar(cur)}<div><div class="nm">${esc(cur.name)}</div>${heartsHTML(cur.lives, S.maxLives)}</div></div>`
     : `<div class="empty-t">${S.winnerId ? `${esc(P(S.winnerId)?.name || '')} a gagné.` : 'Table libre. Fais venir un joueur.'}</div>`;
 
-  $('rfgrid').innerHTML = S.flags.map((f) => {
+  $('rfgrid').innerHTML = S.flags.length ? '' : '<p class="hint" style="grid-column:1/-1;margin:0">Aucun red flag dans ce scénario : ajoute-les dans la carte « Red flags ».</p>';
+  if (S.flags.length) $('rfgrid').innerHTML = S.flags.map((f) => {
     const used = cur && cur.flags.includes(f.id);
     return `<button data-a="redflag" data-id="${f.id}" ${cur ? '' : 'disabled'} class="${f.shown ? 'used' : ''}">${esc(plain(f.text))}<span class="i">${f.shown ? 'déjà sorti' : '&nbsp;'}</span></button>`;
   }).join('');
@@ -339,7 +345,8 @@ function render() {
   const active = scs.find((x) => x.id === S.scenarioId);
   $('scen').innerHTML = scs.map((x) => `<option value="${x.id}" ${x.id === S.scenarioId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   $('scName').textContent = active ? active.name : '';
-  $('questions').innerHTML = active && active.questions ? active.questions.map((q) => `<li>${esc(q)}</li>`).join('') : '';
+  $('questions').innerHTML = active && active.questions && active.questions.length ? active.questions.map((q) => `<li>${esc(q)}</li>`).join('') : '<p class="hint" style="margin:0">Aucune question pour ce scénario : ajoute-les ci-dessous.</p>';
+  if (document.activeElement !== $('qEdit')) $('qEdit').value = active && active.questions ? active.questions.join('\n') : '';
   if (document.activeElement !== $('maxLives')) $('maxLives').value = S.maxLives;
 
   if (keep) {
